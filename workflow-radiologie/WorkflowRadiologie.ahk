@@ -11,10 +11,11 @@
 
 arret := false
 imgOrdo := A_ScriptDir "\ordo.png"
+imgOrdonnance := A_ScriptDir "\ordonnance.png"
 
 ; ============ DEPLOIEMENT D'UN DOSSIER ============
 DeployerDossier() {
-    global arret, imgOrdo
+    global arret, imgOrdo, imgOrdonnance
     arret := false
 
     if !WinExist("ahk_exe Eris.exe")
@@ -32,9 +33,11 @@ DeployerDossier() {
     if arret
         return
 
-    ; Recherche de la ligne « Ordo » par reconnaissance d'image,
+    ; Recherche de la ligne ordonnance par reconnaissance d'image
+    ; (« Ordo » ou « ordonnance » selon les dossiers),
     ; puis clic sur la loupe de CETTE ligne (loupe en x=1904)
-    if FileExist(imgOrdo) and ImageSearch(&ox, &oy, 1300, 150, 2200, 800, "*30 " imgOrdo) {
+    if (FileExist(imgOrdo) and ImageSearch(&ox, &oy, 1300, 150, 2200, 800, "*30 " imgOrdo))
+        or (FileExist(imgOrdonnance) and ImageSearch(&ox, &oy, 1300, 150, 2200, 800, "*30 " imgOrdonnance)) {
         Click 1904, oy + 10
         Sleep 1500
     } else {
