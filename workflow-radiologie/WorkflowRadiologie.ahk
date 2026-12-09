@@ -13,10 +13,11 @@ arret := false
 imgOrdo := A_ScriptDir "\ordo.png"
 imgOrdonnance := A_ScriptDir "\ordonnance.png"
 imgOuvrirLocal := A_ScriptDir "\ouvrir-local.png"
+imgCrayon := A_ScriptDir "\crayon.png"
 
 ; ============ DEPLOIEMENT D'UN DOSSIER ============
 DeployerDossier() {
-    global arret, imgOrdo, imgOrdonnance, imgOuvrirLocal
+    global arret, imgOrdo, imgOrdonnance, imgOuvrirLocal, imgCrayon
     arret := false
 
     if !WinExist("ahk_exe Eris.exe")
@@ -88,8 +89,16 @@ DeployerDossier() {
     if arret
         return
 
-    Click 967, 266
-    Sleep 3500
+    ; Clic sur l'icône crayon (même ligne que le dossier, bandeau de droite)
+    if FileExist(imgCrayon) and ImageSearch(&cx, &cy, 0, 100, 1300, 500, "*30 " imgCrayon) {
+        Click cx + 32, cy + 24
+        Sleep 3500
+    } else {
+        ToolTip "Crayon non repere : clic fixe"
+        SetTimer () => ToolTip(), -2000
+        Click 967, 266
+        Sleep 3500
+    }
     if arret
         return
 
