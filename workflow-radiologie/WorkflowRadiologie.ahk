@@ -12,10 +12,11 @@
 arret := false
 imgOrdo := A_ScriptDir "\ordo.png"
 imgOrdonnance := A_ScriptDir "\ordonnance.png"
+imgOuvrirLocal := A_ScriptDir "\ouvrir-local.png"
 
 ; ============ DEPLOIEMENT D'UN DOSSIER ============
 DeployerDossier() {
-    global arret, imgOrdo, imgOrdonnance
+    global arret, imgOrdo, imgOrdonnance, imgOuvrirLocal
     arret := false
 
     if !WinExist("ahk_exe Eris.exe")
@@ -49,9 +50,16 @@ DeployerDossier() {
     if arret
         return
 
-    ; Ouvrir en local
-    Click 1425, 303
-    Sleep 3000
+    ; Ouvrir en local (icône reconnue par image, clic au centre)
+    if FileExist(imgOuvrirLocal) and ImageSearch(&lx, &ly, 1300, 150, 2200, 800, "*30 " imgOuvrirLocal) {
+        Click lx + 31, ly + 15
+        Sleep 3000
+    } else {
+        ToolTip "Ouvrir-local non reperee : clic fixe"
+        SetTimer () => ToolTip(), -2000
+        Click 1425, 303
+        Sleep 3000
+    }
     if arret
         return
 
