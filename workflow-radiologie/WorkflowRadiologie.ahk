@@ -6,8 +6,12 @@
 ;   Échap        = arrêt d'urgence de la séquence en cours
 ;   F12          = suspendre / relancer le script
 ;
-; L'image de reconnaissance « Ordo » (ordo.png) doit être capturée sur CHAQUE poste
-; et placée dans le même dossier que ce script (chemin relatif A_ScriptDir).
+; MODE MESURE : chaque étape écrit sa durée réelle (ms) dans timing.log
+; à côté du script. Lancez 5-10 dossiers, puis lisez timing.log pour
+; régler les Sleep au plus juste.
+;
+; Les images de reconnaissance doivent être capturées sur CHAQUE poste
+; et placées dans le même dossier que ce script (chemin relatif A_ScriptDir).
 
 arret := false
 imgOrdo := A_ScriptDir "\ordo.png"
@@ -15,26 +19,37 @@ imgOrdonnance := A_ScriptDir "\ordonnance.png"
 imgOuvrirLocal := A_ScriptDir "\ouvrir-local.png"
 imgCrayon := A_ScriptDir "\crayon.png"
 imgModeleIA := A_ScriptDir "\modele-ia.png"
+fichierTiming := A_ScriptDir "\timing.log"
+
+Mesurer(nom, t0) {
+    global fichierTiming
+    FileAppend Format("{1}  {2}  {3} ms`n", A_Now, nom, A_TickCount - t0), fichierTiming
+}
 
 ; ============ DEPLOIEMENT D'UN DOSSIER ============
 DeployerDossier() {
     global arret, imgOrdo, imgOrdonnance, imgOuvrirLocal, imgCrayon, imgModeleIA
     arret := false
+    t := A_TickCount
 
     if !WinExist("ahk_exe Eris.exe")
         return
     WinActivate("ahk_exe Eris.exe")
     Sleep 800
+    Mesurer("00-activation-Eris", t)
     if arret
         return
     CoordMode "Mouse", "Window"
     CoordMode "Pixel", "Window"
+    t := A_TickCount
 
     ; Ligne du dossier suivant dans la worklist
     Click 710, 264
     Sleep 2000
+    Mesurer("01-clic-dossier", t)
     if arret
         return
+    t := A_TickCount
 
     ; Recherche de la ligne ordonnance par reconnaissance d'image
     ; (« Ordo » ou « ordonnance » selon les dossiers),
@@ -49,8 +64,10 @@ DeployerDossier() {
         Click 1904, 238
         Sleep 1500
     }
+    Mesurer("02-loupe-ordonnance", t)
     if arret
         return
+    t := A_TickCount
 
     ; Ouvrir en local (icône reconnue par image, clic au centre)
     if FileExist(imgOuvrirLocal) and ImageSearch(&lx, &ly, 1300, 150, 2200, 800, "*30 " imgOuvrirLocal) {
@@ -62,19 +79,25 @@ DeployerDossier() {
         Click 1425, 303
         Sleep 3000
     }
+    Mesurer("03-ouvrir-local", t)
     if arret
         return
+    t := A_TickCount
 
     if WinWait("ahk_exe msedge.exe",, 8) {
+        Mesurer("04-ouverture-Edge (reelle)", t)
         WinActivate("ahk_exe msedge.exe")
         Sleep 500
         WinRestore("ahk_exe msedge.exe")
         w := A_ScreenWidth // 2 - 10
         WinMove(0, 0, w, A_ScreenHeight - 60, "ahk_exe msedge.exe")
         Sleep 500
+    } else {
+        Mesurer("04-ouverture-Edge (ECHEC 8s)", t)
     }
     if arret
         return
+    t := A_TickCount
 
     WinActivate("ahk_exe Eris.exe")
     Sleep 800
@@ -82,13 +105,12 @@ DeployerDossier() {
         WinActivate("ahk_exe Eris.exe")
         Sleep 800
     }
-    if arret
-        return
-
     MouseMove 40, 40
     Sleep 2000
+    Mesurer("05-retour-Eris", t)
     if arret
         return
+    t := A_TickCount
 
     ; Clic sur l'icône crayon (même ligne que le dossier, bandeau de droite)
     if FileExist(imgCrayon) and ImageSearch(&cx, &cy, 0, 100, 1300, 500, "*30 " imgCrayon) {
@@ -100,8 +122,10 @@ DeployerDossier() {
         Click 967, 266
         Sleep 3500
     }
+    Mesurer("06-clic-crayon", t)
     if arret
         return
+    t := A_TickCount
 
     ; Double-clic sur le modèle de CR commençant par « IA » (texte reconnu par image)
     CoordMode "Mouse", "Screen"
@@ -119,8 +143,10 @@ DeployerDossier() {
         Click 2
         Sleep 3500
     }
+    Mesurer("07-double-clic-modele", t)
     if arret
         return
+    t := A_TickCount
 
     ; ====== TUILAGE FINAL ======
     demi := A_ScreenWidth // 2
@@ -135,12 +161,15 @@ DeployerDossier() {
         Sleep 300
     }
     if WinWait("ahk_exe WINWORD.EXE",, 10) {
+        Mesurer("08-ouverture-Word (reelle)", t)
         WinActivate("ahk_exe WINWORD.EXE")
         Sleep 500
         WinRestore("ahk_exe WINWORD.EXE")
         Sleep 300
         WinMove(demi + 2, 0, demi - 6, H, "ahk_exe WINWORD.EXE")
         Sleep 500
+    } else {
+        Mesurer("08-ouverture-Word (ECHEC 10s)", t)
     }
     WinActivate("ahk_exe WINWORD.EXE")
     SetTimer () => (
@@ -161,6 +190,7 @@ F9::DeployerDossier()
 F11:: {
     global arret
     arret := false
+    t := A_TickCount
 
     if !WinExist("ahk_exe WINWORD.EXE")
         return
@@ -170,6 +200,10 @@ F11:: {
         WinActivate("ahk_exe WINWORD.EXE")
         Sleep 800
     }
+    Mesurer("10-activation-Word", t)
+    if arret
+        return
+    t := A_TickCount
 
     ; F10 -> Y2 (enregistrement) -> Y2 (validation PDF, crayon vert)
     Send "{F10}"
@@ -184,16 +218,24 @@ F11:: {
 
     ; Laisser la validation et la fermeture se faire
     Sleep 2000
+    t2 := A_TickCount
     WinWaitClose("ahk_exe WINWORD.EXE",, 20)
+    Mesurer("11-validation-jusqua-fermeture-Word (reelle)", t)
+    Mesurer("11b-apres-attente-fixe-2s", t2)
     Sleep 800
 
     ; Fermer l'ordonnance Edge
+    t := A_TickCount
     if WinExist("ahk_exe msedge.exe") {
         WinActivate("ahk_exe msedge.exe")
         Sleep 400
         WinClose("ahk_exe msedge.exe")
         Sleep 600
     }
+    Mesurer("12-fermeture-Edge", t)
+    if arret
+        return
+    t := A_TickCount
 
     ; Retour worklist + attente de la réorganisation de la liste
     ; (la ligne du dossier validé reste affichée ~1 s puis disparaît,
@@ -201,6 +243,7 @@ F11:: {
     if WinExist("ahk_exe Eris.exe") {
         WinActivate("ahk_exe Eris.exe")
         Sleep 3500
+        Mesurer("13-attente-reorganisation-worklist", t)
         if arret
             return
     }
