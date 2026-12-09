@@ -14,10 +14,11 @@ imgOrdo := A_ScriptDir "\ordo.png"
 imgOrdonnance := A_ScriptDir "\ordonnance.png"
 imgOuvrirLocal := A_ScriptDir "\ouvrir-local.png"
 imgCrayon := A_ScriptDir "\crayon.png"
+imgModeleIA := A_ScriptDir "\modele-ia.png"
 
 ; ============ DEPLOIEMENT D'UN DOSSIER ============
 DeployerDossier() {
-    global arret, imgOrdo, imgOrdonnance, imgOuvrirLocal, imgCrayon
+    global arret, imgOrdo, imgOrdonnance, imgOuvrirLocal, imgCrayon, imgModeleIA
     arret := false
 
     if !WinExist("ahk_exe Eris.exe")
@@ -102,13 +103,22 @@ DeployerDossier() {
     if arret
         return
 
+    ; Double-clic sur le modèle de CR commençant par « IA » (texte reconnu par image)
     CoordMode "Mouse", "Screen"
+    CoordMode "Pixel", "Screen"
     WinActivate("ahk_exe Eris.exe")
     Sleep 300
-    MouseMove 1017, 517
-    Sleep 600
-    Click 2
-    Sleep 3500
+    if FileExist(imgModeleIA) and ImageSearch(&mx, &my, 0, 0, A_ScreenWidth, A_ScreenHeight, "*30 " imgModeleIA) {
+        Click mx + 80, my + 9, 2
+        Sleep 3500
+    } else {
+        ToolTip "Modele IA non repere : double-clic fixe"
+        SetTimer () => ToolTip(), -2000
+        MouseMove 1017, 517
+        Sleep 600
+        Click 2
+        Sleep 3500
+    }
     if arret
         return
 
